@@ -10,6 +10,11 @@ services:
       - GF_LOG_LEVEL=warn
       - GITHUB_DIR=${GITHUB_DIR}
       - WEIGHT_DIR=${WEIGHT_DIR}
+      # Image rendering: Grafana sends render jobs to the renderer service,
+      # and the renderer's Chromium calls back into Grafana to load the panel.
+      - GF_RENDERING_SERVER_URL=http://renderer:8081/render
+      - GF_RENDERING_CALLBACK_URL=http://grafana:3000/
+      - GF_RENDERING_RENDERER_TOKEN=${RENDERER_TOKEN:?set RENDERER_TOKEN in .env}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -27,7 +32,20 @@ services:
       # extensions such as httpfs are kept here on the Mac, so they're
       # downloaded once and survive container rebuilds.
       - ./duckdb-home:/tmp/duckdb
+    depends_on:
+      - renderer
     extra_hosts:
       # lets dashboards reach services on the Mac (e.g. the 1Password
       # local REST API) via http://host.docker.internal:9000
       - "host.docker.internal:host-gateway"
+
+  # Grafana Image Renderer (remote rendering service; the plugin is deprecated).
+  # Not published to the Mac: only Grafana reaches it, on the compose network.
+  renderer:
+    image: grafana/grafana-image-renderer:latest
+    container_name: grafana-renderer
+    platform: linux/arm64
+    restart: unless-stopped
+    environment:
+      - AUTH_TOKEN=${RENDERER_TOKEN:?set RENDERER_TOKEN in .env}
+      - TZ=Australia/Perth
