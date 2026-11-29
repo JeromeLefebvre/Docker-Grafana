@@ -1,0 +1,2691 @@
+{
+  "uid": "weight-monitoring-tigerdata",
+  "title": "Weight Monitoring (TigerData)",
+  "tags": [
+    "tigerdata",
+    "weight"
+  ],
+  "editable": true,
+  "graphTooltip": 0,
+  "liveNow": false,
+  "schemaVersion": 41,
+  "version": 1,
+  "time": {
+    "from": "now-63d",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "fiscalYearStartMonth": 0,
+  "refresh": "",
+  "timepicker": {
+    "refresh_intervals": [
+      "5s",
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m",
+      "30m",
+      "1h",
+      "2h",
+      "1d"
+    ],
+    "hidden": false
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Source (Docker-PostgreSQL)",
+      "type": "link",
+      "icon": "external link",
+      "url": "https://github.com/JeromeLefebvre/Docker-PostgreSQL",
+      "targetBlank": true,
+      "asDropdown": false,
+      "includeVars": false,
+      "keepTime": false,
+      "tags": [],
+      "tooltip": ""
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "name": "pastDays",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tigerdata"
+        },
+        "query": "SELECT continuousLossDays(grafana_epochTotimestampz('${__to}'))",
+        "definition": "SELECT continuousLossDays(grafana_epochTotimestampz('${__to}'))",
+        "current": {
+          "text": "14",
+          "value": "14"
+        },
+        "options": [],
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": true,
+        "skipUrlSync": false
+      },
+      {
+        "name": "threshold",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tigerdata"
+        },
+        "query": "SELECT goal FROM slope_goal;",
+        "definition": "SELECT goal FROM slope_goal;",
+        "current": {
+          "text": "-3.9048008168811568",
+          "value": "-3.9048008168811568"
+        },
+        "options": [],
+        "hide": 0,
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "allowCustomValue": true,
+        "skipUrlSync": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 26,
+      "type": "stat",
+      "pluginVersion": "13.3.1",
+      "title": "目標達成日(予測)",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  CASE\n    WHEN (${pastDays}::int) < 28 THEN NULL\n    ELSE to_char(current_date - round((last(weight, date) - 73) / regr_slope(weight, t2f(date))) * INTERVAL '1 day', 'YYYY-MM')\n  END AS goal_month\nFROM\n  RecordedValues('main.weightOverTime', 'date', 'weight', $__timeTo()::timestamptz - (${pastDays}::int - 1) * INTERVAL '1 day', $__timeTo()::timestamptz) AS t(date, weight)",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "red"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "transformations": []
+    },
+    {
+      "id": 33,
+      "type": "stat",
+      "pluginVersion": "13.3.1",
+      "title": "% completed",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 3,
+        "y": 0,
+        "w": 2,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  CASE\n    WHEN (${pastDays}::int) / ((73 - last(weight, date)) / regr_slope(weight, t2f(date)) + (${pastDays}::int - 1)) < 0\n      OR (${pastDays}::int) < 28\n    THEN NULL\n    ELSE (${pastDays}::int) / ((73 - last(weight, date)) / regr_slope(weight, t2f(date)) + (${pastDays}::int - 1))\n  END AS percentage\nFROM\n  RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__to) - (${pastDays}::int - 1) * INTERVAL '1 day', grafana_epochTotimestampz($__to)) AS t(date, weight)",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "red"
+              },
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "percentage"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "percentage"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": true
+        },
+        "showPercentChange": false,
+        "text": {},
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "transformations": []
+    },
+    {
+      "id": 34,
+      "type": "stat",
+      "pluginVersion": "13.3.1",
+      "title": "Goal Slope",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 0,
+        "w": 2,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT goal FROM slope_goal;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "red"
+              },
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "goal"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "massg"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": true
+        },
+        "showPercentChange": false,
+        "text": {},
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "transformations": []
+    },
+    {
+      "id": 31,
+      "type": "stat",
+      "pluginVersion": "13.3.1",
+      "title": "減った量",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 7,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH loss AS (\n  SELECT\n    CASE\n      WHEN (${pastDays}::int) < 28 THEN NULL\n      ELSE regr_slope(weight, t2f(date)) * 1000 * days\n    END AS gain\n  FROM generate_series(2, ${pastDays}::int - 1) AS g(days),\n       RecordedValues('main.weightOverTime', 'date', 'weight', $__timeTo()::timestamptz - days * INTERVAL '1 day', $__timeTo()::timestamptz) AS t(date, weight)\n  GROUP BY days\n)\nSELECT gain AS \"減った量\" FROM loss ORDER BY gain ASC LIMIT 1;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "g/day"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "UpdateStart",
+                    "url": "http://localhost:3000/d/ad9xqz7/new-dashboard?orgId=1&from=now-${__value.numeric}d&to=now&timezone=browser"
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "減った量"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "massg"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "goal"
+            },
+            "properties": []
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "transformations": []
+    },
+    {
+      "id": 32,
+      "type": "stat",
+      "pluginVersion": "13.3.1",
+      "title": "Last Measurement",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 0,
+        "w": 5,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT date FROM main.weightOverTime ORDER BY date DESC LIMIT 1;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "red"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^date$/",
+          "values": false
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "transformations": []
+    },
+    {
+      "id": 29,
+      "type": "stat",
+      "pluginVersion": "13.3.1",
+      "title": "σ",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH pop AS (\n  SELECT weight - time_weighted_avg('main.weightOverTime', date, 28) AS diff\n  FROM RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__to) - 365 * INTERVAL '1 day', grafana_epochTotimestampz($__to)) AS t(date, weight)\n)\nSELECT stddev_pop(diff) AS \"Standard Deviation\" FROM pop;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "red"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "Standard Deviation"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": ""
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Standard Deviation$/",
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "transformations": []
+    },
+    {
+      "id": 27,
+      "type": "stat",
+      "pluginVersion": "13.3.1",
+      "title": "Range",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT date_diff_day(grafana_epochTotimestampz($__from), grafana_epochTotimestampz($__to)) AS length;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "red"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "length"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "d"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^length$/",
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "transformations": []
+    },
+    {
+      "id": 28,
+      "type": "stat",
+      "pluginVersion": "13.3.1",
+      "title": "予測値",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 0,
+        "w": 3,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  grafana_epochTotimestampz($__to) AS date,\n  regr_intercept(weight, t2f(date))\n    + regr_slope(weight, t2f(date))\n    * EXTRACT(DAY FROM (grafana_epochTotimestampz($__to) - timestamptz '1970-01-01 00:00:00+08')) AS endt\nFROM RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__from), grafana_epochTotimestampz($__to)) AS t(date, weight)",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "red"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "endt"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "masskg"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "percentChangeColorMode": "standard",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^endt$/",
+          "values": true
+        },
+        "showPercentChange": false,
+        "textMode": "auto",
+        "wideLayout": true
+      },
+      "transformations": []
+    },
+    {
+      "id": 37,
+      "type": "table",
+      "pluginVersion": "13.3.1",
+      "title": "Recent days",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 5,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "-- target_weight answers: \"what would my latest weigh-in have needed to be for this\n-- window's slope to equal the goal?\"  The latest reading and its carried-forward copy at\n-- \"now\" both take the value y; every other point stays as recorded.  The slope is linear\n-- in y, so y can be solved for directly.\nWITH goal AS (\n  SELECT goal / 1000.0 AS g FROM slope_goal\n),\nlast_reading AS (\n  SELECT max(date) AS ts FROM main.weightOverTime WHERE date <= $__timeTo()::timestamptz\n),\npts AS (\n  SELECT\n    days,\n    t2f(date) AS x,\n    weight    AS w,\n    (date = (SELECT ts FROM last_reading) OR date = $__timeTo()::timestamptz) AS is_current\n  FROM generate_series(1, 14) AS g(days),\n       RecordedValues('main.weightOverTime', 'date', 'weight', $__timeTo()::timestamptz - days * INTERVAL '1 day', $__timeTo()::timestamptz) AS t(date, weight)\n),\ncentered AS (\n  SELECT days, w, is_current, x - avg(x) OVER (PARTITION BY days) AS dx FROM pts\n),\nstats AS (\n  SELECT\n    days,\n    sum(dx * w) / sum(dx * dx) * 1000                 AS change,\n    sum(dx * dx)                                       AS sxx,\n    sum(dx * w) FILTER (WHERE NOT is_current)          AS sxy_fixed,\n    sum(dx)     FILTER (WHERE is_current)              AS dx_current\n  FROM centered\n  GROUP BY days\n)\nSELECT\n  s.days,\n  s.change,\n  CASE\n    WHEN s.change > g.g * 1000 AND s.days < 30 THEN (g.g * s.sxx - s.sxy_fixed) / s.dx_current\n    ELSE NULL\n  END AS target_weight\nFROM stats s\nCROSS JOIN goal g\nORDER BY s.days;",
+          "hide": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT goal AS \"yellow\", goal - 2 AS \"light green\", 0 AS \"red\", 10 AS \"purple\", 20 AS \"black\" FROM slope_goal;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false,
+            "minWidth": 50,
+            "width": 90
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "d"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "g/day"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "UpdateStart",
+                    "url": "http://localhost:3000/d/addjzpc/weight-monitoring-local?orgId=1&from=now-${__value.numeric}d&to=now&timezone=browser"
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "target_weight"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "masskg"
+              },
+              {
+                "id": "decimals",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "goal"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 166
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "zebraStriping": false
+      },
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "applyTo": {
+              "id": "byName",
+              "options": "change"
+            },
+            "configRefId": "B",
+            "mappings": [
+              {
+                "fieldName": "yellow",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "yellow"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "light green",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "super-light-green"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "red",
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "purple",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "purple"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "black",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "text"
+                  }
+                },
+                "handlerKey": "threshold1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "type": "table",
+      "pluginVersion": "13.3.1",
+      "title": "Recent days",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 5,
+        "y": 3,
+        "w": 5,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "-- target_weight answers: \"what would my latest weigh-in have needed to be for this\n-- window's slope to equal the goal?\"  The latest reading and its carried-forward copy at\n-- \"now\" both take the value y; every other point stays as recorded.  The slope is linear\n-- in y, so y can be solved for directly.\nWITH goal AS (\n  SELECT goal / 1000.0 AS g FROM slope_goal\n),\nlast_reading AS (\n  SELECT max(date) AS ts FROM main.weightOverTime WHERE date <= $__timeTo()::timestamptz\n),\npts AS (\n  SELECT\n    days,\n    t2f(date) AS x,\n    weight    AS w,\n    (date = (SELECT ts FROM last_reading) OR date = $__timeTo()::timestamptz) AS is_current\n  FROM generate_series(${pastDays}::int - 3, ${pastDays}::int + 9) AS g(days),\n       RecordedValues('main.weightOverTime', 'date', 'weight', $__timeTo()::timestamptz - days * INTERVAL '1 day', $__timeTo()::timestamptz) AS t(date, weight)\n),\ncentered AS (\n  SELECT days, w, is_current, x - avg(x) OVER (PARTITION BY days) AS dx FROM pts\n),\nstats AS (\n  SELECT\n    days,\n    sum(dx * w) / sum(dx * dx) * 1000                 AS change,\n    sum(dx * dx)                                       AS sxx,\n    sum(dx * w) FILTER (WHERE NOT is_current)          AS sxy_fixed,\n    sum(dx)     FILTER (WHERE is_current)              AS dx_current\n  FROM centered\n  GROUP BY days\n)\nSELECT\n  s.days,\n  s.change,\n  CASE\n    WHEN s.change > g.g * 1000 AND s.days < 4 * 7 + 1 THEN (g.g * s.sxx - s.sxy_fixed) / s.dx_current\n    ELSE NULL\n  END AS target_weight\nFROM stats s\nCROSS JOIN goal g\nORDER BY s.days;",
+          "hide": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT goal AS \"yellow\", goal - 2 AS \"light green\", 0 AS \"red\", 10 AS \"purple\", 20 AS \"black\" FROM slope_goal;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false,
+            "minWidth": 50,
+            "width": 90
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "d"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "g/day"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "UpdateStart",
+                    "url": "http://localhost:3000/d/addjzpc/weight-monitoring-local?orgId=1&from=now-${__value.numeric}d&to=now&timezone=browser"
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "leftToLose"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "massg"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "goal"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 166
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "zebraStriping": false
+      },
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "applyTo": {
+              "id": "byName",
+              "options": "change"
+            },
+            "configRefId": "B",
+            "mappings": [
+              {
+                "fieldName": "yellow",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "yellow"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "light green",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "super-light-green"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "red",
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "purple",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "purple"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "black",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "text"
+                  }
+                },
+                "handlerKey": "threshold1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "type": "table",
+      "pluginVersion": "13.3.1",
+      "title": "Recent Weeks",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 10,
+        "y": 3,
+        "w": 5,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  days,\n  change,\n  CASE WHEN change > (SELECT goal FROM main.slope_goal)\n       THEN (SELECT change - goal FROM main.slope_goal) * days\n       ELSE NULL END AS \"leftToLose\"\nFROM (\n  SELECT days, regr_slope(weight, t2f(date)) * 1000 AS change\n  FROM generate_series(greatest(7, (floor(${pastDays}::int / 7.0) * 7 - 7 * 3)::int), (floor(${pastDays}::int / 7.0) * 7 + 14 * 7)::int - 1, 7) AS g(days),\n       RecordedValues('main.weightOverTime', 'date', 'weight', $__timeTo()::timestamptz - days * INTERVAL '1 day', $__timeTo()::timestamptz) AS t(date, weight)\n  GROUP BY days\n) s\nORDER BY days;",
+          "hide": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT goal AS \"yellow\", goal - 2 AS \"light green\", 0 AS \"red\", 10 AS \"purple\", 20 AS \"black\" FROM slope_goal;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false,
+            "minWidth": 50,
+            "width": 90
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "d"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "g/day"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "UpdateStart",
+                    "url": "http://localhost:3000/d/addjzpc/weight-monitoring-local?orgId=1&from=now-${__value.numeric}d&to=now&timezone=browser"
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "leftToLose"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "massg"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "goal"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 166
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "zebraStriping": false
+      },
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "applyTo": {
+              "id": "byName",
+              "options": "change"
+            },
+            "configRefId": "B",
+            "mappings": [
+              {
+                "fieldName": "yellow",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "yellow"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "light green",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "super-light-green"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "red",
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "purple",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "purple"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "black",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "text"
+                  }
+                },
+                "handlerKey": "threshold1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "table",
+      "pluginVersion": "13.3.1",
+      "title": "Recent Months",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 3,
+        "w": 3,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  days,\n  regr_slope(weight, t2f(date)) * 1000 AS change\nFROM generate_series(greatest(28, (floor(${pastDays}::int / 28.0) * 28 - 28 * 0)::int), (floor(${pastDays}::int / 28.0) * 28 + 14 * 28)::int - 1, 28) AS g(days),\n     RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__to) - days * INTERVAL '1 day', grafana_epochTotimestampz($__to)) AS t(date, weight)\nGROUP BY days\nORDER BY days;",
+          "hide": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT goal AS \"yellow\", goal - 2 AS \"light green\", 0 AS \"red\", 10 AS \"purple\", 20 AS \"black\" FROM slope_goal;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false,
+            "minWidth": 50,
+            "width": 90
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "d"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "g/day"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "UpdateStart",
+                    "url": "http://localhost:3000/d/addjzpc/weight-monitoring-local?orgId=1&from=now-${__value.numeric}d&to=now&timezone=browser"
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "leftToLose"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "massg"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "goal"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 166
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "zebraStriping": false
+      },
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "applyTo": {
+              "id": "byName",
+              "options": "change"
+            },
+            "configRefId": "B",
+            "mappings": [
+              {
+                "fieldName": "yellow",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "yellow"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "light green",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "super-light-green"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "red",
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "purple",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "purple"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "black",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "text"
+                  }
+                },
+                "handlerKey": "threshold1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "type": "table",
+      "pluginVersion": "13.3.1",
+      "title": "Recent Quarters",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 3,
+        "w": 3,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  days,\n  regr_slope(weight, t2f(date)) * 1000 AS change\nFROM generate_series(greatest(28 * 4, (floor(${pastDays}::int / 28.0) * 28 * 4 - 28 * 4 * 0)::int), (floor(${pastDays}::int / (28 * 4.0)) * 28 * 4 + 14 * 28 * 4)::int - 1, 28 * 4) AS g(days),\n     RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__to) - days * INTERVAL '1 day', grafana_epochTotimestampz($__to)) AS t(date, weight)\nGROUP BY days\nORDER BY days;",
+          "hide": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT goal AS \"yellow\", goal - 2 AS \"light green\", 0 AS \"red\", 10 AS \"purple\", 20 AS \"black\" FROM slope_goal;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false,
+            "minWidth": 50,
+            "width": 90
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "d"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "g/day"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "UpdateStart",
+                    "url": "http://localhost:3000/d/addjzpc/weight-monitoring-local?orgId=1&from=now-${__value.numeric}d&to=now&timezone=browser"
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "leftToLose"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "massg"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "goal"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 166
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "zebraStriping": false
+      },
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "applyTo": {
+              "id": "byName",
+              "options": "change"
+            },
+            "configRefId": "B",
+            "mappings": [
+              {
+                "fieldName": "yellow",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "yellow"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "light green",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "super-light-green"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "red",
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "purple",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "purple"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "black",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "text"
+                  }
+                },
+                "handlerKey": "threshold1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "type": "table",
+      "pluginVersion": "13.3.1",
+      "title": "Recent Years",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 21,
+        "y": 3,
+        "w": 3,
+        "h": 15
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  days,\n  regr_slope(weight, t2f(date)) * 1000 AS change\nFROM generate_series(greatest(365, (floor(${pastDays}::int / 365.0) * 365 - 365 * 0)::int), (floor(${pastDays}::int / 365.0) * 365 + 9 * 365)::int - 1, 365) AS g(days),\n     RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__to) - days * INTERVAL '1 day', grafana_epochTotimestampz($__to)) AS t(date, weight)\nGROUP BY days\nORDER BY days;",
+          "hide": false
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT goal AS \"yellow\", goal - 2 AS \"light green\", 0 AS \"red\", 10 AS \"purple\", 20 AS \"black\" FROM slope_goal;",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "footer": {
+              "reducers": []
+            },
+            "inspect": false,
+            "minWidth": 50,
+            "width": 90
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "d"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "g/day"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "days"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "UpdateStart",
+                    "url": "http://localhost:3000/d/addjzpc/weight-monitoring-local?orgId=1&from=now-${__value.numeric}d&to=now&timezone=browser"
+                  }
+                ]
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "scope": "series",
+              "options": "leftToLose"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "massg"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "goal"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 166
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "change"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "cellHeight": "sm",
+        "showHeader": true,
+        "sortBy": [],
+        "zebraStriping": false
+      },
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "applyTo": {
+              "id": "byName",
+              "options": "change"
+            },
+            "configRefId": "B",
+            "mappings": [
+              {
+                "fieldName": "yellow",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "yellow"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "light green",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "super-light-green"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "red",
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "purple",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "purple"
+                  }
+                },
+                "handlerKey": "threshold1"
+              },
+              {
+                "fieldName": "black",
+                "handlerArguments": {
+                  "threshold": {
+                    "color": "text"
+                  }
+                },
+                "handlerKey": "threshold1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "pluginVersion": "13.3.1",
+      "title": "Weight Trend",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT date, weight FROM RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__from), grafana_epochTotimestampz($__to)) AS t(date, weight)",
+          "hide": false
+        },
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT\n  grafana_epochTotimestampz($__from) AS date,\n  regr_intercept(weight, t2f(date))\n    + regr_slope(weight, t2f(date))\n    * EXTRACT(DAY FROM (grafana_epochTotimestampz($__from) - timestamptz '1970-01-01 00:00:00+08')) AS startt\nFROM RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__from), grafana_epochTotimestampz($__to)) AS t(date, weight)\nUNION ALL\nSELECT\n  grafana_epochTotimestampz($__to) AS date,\n  regr_intercept(weight, t2f(date))\n    + regr_slope(weight, t2f(date))\n    * EXTRACT(DAY FROM (grafana_epochTotimestampz($__to) - timestamptz '1970-01-01 00:00:00+08')) AS endt\nFROM RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__from), grafana_epochTotimestampz($__to)) AS t(date, weight)",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "masskg",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "red"
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "A startt"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "B weight"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "startt"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "dash": [
+                    10,
+                    10
+                  ],
+                  "fill": "dash"
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "weight"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "annotations": {
+          "clustering": -1,
+          "multiLane": false
+        },
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "enableFacetedFilter": false,
+          "overflow": "ellipsis",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "transformations": []
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "pluginVersion": "13.3.1",
+      "title": "Weight Trend",
+      "description": "",
+      "links": [],
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT date, weight FROM RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__to) - INTERVAL '1 day', grafana_epochTotimestampz($__to)) AS t(date, weight)",
+          "hide": false
+        },
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT date + INTERVAL '1 day' AS date, weight AS yesterday FROM RecordedValues('main.weightOverTime', 'date', 'weight', grafana_epochTotimestampz($__to) - INTERVAL '2 days', grafana_epochTotimestampz($__to) - INTERVAL '1 day') AS t(date, weight)",
+          "hide": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "masskg",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": 0,
+                "color": "green"
+              },
+              {
+                "value": 80,
+                "color": "red"
+              }
+            ]
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "smooth",
+            "lineStyle": {
+              "fill": "solid"
+            },
+            "lineWidth": 1,
+            "pointSize": 8,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "showValues": false,
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "B weight"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "B weight"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "weight"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "weight"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "annotations": {
+          "clustering": -1,
+          "multiLane": false
+        },
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "enableFacetedFilter": false,
+          "overflow": "ellipsis",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "hideZeros": false,
+          "mode": "single",
+          "sort": "none"
+        }
+      },
+      "transformations": [],
+      "timeFrom": "1d"
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "日平均・週平均 (time_bucket)",
+      "description": "TimescaleDB の time_bucket で集計（TigerData 版で追加したパネル）",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tigerdata"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT time_bucket('1 day', date, 'Australia/Perth') AS time,\n       avg(weight) AS \"日平均\"\nFROM main.weightOverTime\nWHERE $__timeFilter(date)\nGROUP BY 1\nORDER BY 1;"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tigerdata"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT time_bucket('7 days', date, 'Australia/Perth') AS time,\n       avg(weight) AS \"週平均\"\nFROM main.weightOverTime\nWHERE $__timeFilter(date)\nGROUP BY 1\nORDER BY 1;"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "masskg",
+          "custom": {
+            "spanNulls": true,
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "週平均"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 3
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}
