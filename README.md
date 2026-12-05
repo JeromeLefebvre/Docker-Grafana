@@ -91,3 +91,13 @@ tempo
 grafana-testdata-datasource
 zipkin
 ```
+
+## TigerData (Docker-PostgreSQL)
+
+`provisioning/` で TigerData のデータソースとダッシュボードを登録する。
+
+- `provisioning/datasources/tigerdata.yaml`: 標準の PostgreSQL データソース（TimescaleDB オプション有効）。接続先は `host.docker.internal:3002`、ユーザー `grafana_ro`
+- `provisioning/dashboards/tigerdata/weight-monitoring-tigerdata.json`: フォルダー「TigerData」の「Weight Monitoring (TigerData)」。provisioning なので UI での変更は保存されない。JSON を直す
+- `.env` に `TIGERDATA_GRAFANA_PASSWORD`（Docker-PostgreSQL/.env の `GRAFANA_RO_PASSWORD` と同じ値）を追加する
+
+起動手順は ~/GitHub/Docker-PostgreSQL/README.md。TigerData が止まっていても Grafana は起動する（TigerData のパネルだけがエラーになる）。

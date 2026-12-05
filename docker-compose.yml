@@ -15,6 +15,9 @@ services:
       - GF_RENDERING_SERVER_URL=http://renderer:8081/render
       - GF_RENDERING_CALLBACK_URL=http://grafana:3000/
       - GF_RENDERING_RENDERER_TOKEN=${RENDERER_TOKEN:?set RENDERER_TOKEN in .env}
+      # Password of the read-only TigerData role (Docker-PostgreSQL/.env GRAFANA_RO_PASSWORD),
+      # used by provisioning/datasources/tigerdata.yaml
+      - TIGERDATA_GRAFANA_PASSWORD=${TIGERDATA_GRAFANA_PASSWORD:-}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -32,11 +35,17 @@ services:
       # extensions such as httpfs are kept here on the Mac, so they're
       # downloaded once and survive container rebuilds.
       - ./duckdb-home:/tmp/duckdb
+
+      # Provisioned TigerData data source and dashboard (Docker-PostgreSQL).
+      # Only these two folders are mounted; everything else stays in grafana.db.
+      - ./provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
     depends_on:
       - renderer
     extra_hosts:
       # lets dashboards reach services on the Mac (e.g. the 1Password
-      # local REST API) via http://host.docker.internal:9000
+      # local REST API) via http://host.docker.internal:9000, and the
+      # TigerData data source reach PostgreSQL at host.docker.internal:3002
       - "host.docker.internal:host-gateway"
 
   # Grafana Image Renderer (remote rendering service; the plugin is deprecated).

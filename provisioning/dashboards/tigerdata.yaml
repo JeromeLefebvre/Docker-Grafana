@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: tigerdata
+    folder: TigerData
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false            # edit the JSON in the repo; UI changes are not kept
+    updateIntervalSeconds: 60
+    options:
+      path: /etc/grafana/provisioning/dashboards/tigerdata

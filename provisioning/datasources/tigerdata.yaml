@@ -1,0 +1,24 @@
+# TigerData (TimescaleDB) from ~/GitHub/Docker-PostgreSQL.
+# The built-in PostgreSQL data source is enough: with timescaledb: true the query
+# editor's $__timeGroup macro uses time_bucket(), and the TimescaleDB functions
+# (time_bucket, last, ...) can be used directly in raw SQL.
+apiVersion: 1
+
+datasources:
+  - name: TigerData
+    uid: tigerdata
+    type: grafana-postgresql-datasource
+    access: proxy
+    # TigerData publishes 127.0.0.1:3002 on the Mac; the container reaches the Mac
+    # through host.docker.internal (extra_hosts in docker-compose.yml).
+    url: host.docker.internal:3002
+    user: grafana_ro                 # read-only role created by Docker-PostgreSQL/initdb
+    editable: false
+    jsonData:
+      database: hae
+      sslmode: disable
+      timescaledb: true
+      postgresVersion: 1500          # highest choice in the UI; the server is PostgreSQL 18
+      maxOpenConns: 10
+    secureJsonData:
+      password: $TIGERDATA_GRAFANA_PASSWORD
