@@ -1,7 +1,7 @@
 # Grafana + MotherDuck DuckDB datasource
 
 ARG GRAFANA_VERSION=13.4.0
-ARG DUCKDB_PLUGIN_VERSION=0.4.6
+ARG DUCKDB_PLUGIN_VERSION=0.5.0
 
 # ---------- stage 1: fetch the DuckDB plugin ----------
 FROM alpine:3.20 AS duckdb-plugin
