@@ -39,7 +39,7 @@ vulnerabilities:
     statement: "My localhost deployment does not expose Grafana externally, thus this vulnerability is not a worry for my local deployment of Grafana"
   - id: CVE-2026-136270
     purls:
-      - "pkg:deb/debian/libc-bin"
+      - "pkg:deb/ubuntu/libc-bin"
     expired_at: 2027-04-01
     statement: "My localhost deployment does not expose Grafana externally, thus this vulnerability is not a worry for my local deployment of Grafana"
 

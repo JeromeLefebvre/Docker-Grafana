@@ -101,3 +101,10 @@ zipkin
 - `.env` に `TIGERDATA_GRAFANA_PASSWORD`（Docker-PostgreSQL/.env の `GRAFANA_RO_PASSWORD` と同じ値）を追加する
 
 起動手順は ~/GitHub/Docker-PostgreSQL/README.md。TigerData が止まっていても Grafana は起動する（TigerData のパネルだけがエラーになる）。
+
+
+## Trivy
+purlsのパスを調べる方法
+```
+trivy image --format json local/grafana-duckdb | jq -r '.Results[].Vulnerabilities[]? | select(.PkgName=="libc-bin") | .PkgIdentifier.PURL'
+```

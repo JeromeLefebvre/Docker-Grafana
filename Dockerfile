@@ -66,6 +66,8 @@ RUN rm -rf /usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource 
            /opt/grafana-plugins/grafana-pyroscope-datasource
 RUN rm -rf /usr/share/grafana/data/plugins-bundled/motherduck-duckdb-datasource/gpx_duckdb_datasource_linux_amd64 \
            /opt/grafana-plugins/motherduck-duckdb-datasource/gpx_duckdb_datasource_linux_amd64
+RUN rm -rf /usr/share/grafana/data/plugins-bundled/motherduck-duckdb-datasource/gpx_duckdb_datasource_linux_arm64 \
+           /opt/grafana-plugins/motherduck-duckdb-datasource/gpx_duckdb_datasource_linux_arm64           
 RUN rm -rf /usr/share/grafana/data/plugins-bundled/cloudwatch \
            /opt/grafana-plugins/cloudwatch   
 
