@@ -106,5 +106,6 @@ zipkin
 ## Trivy
 purlsのパスを調べる方法
 ```
-trivy image --format json local/grafana-duckdb | jq -r '.Results[].Vulnerabilities[]? | select(.PkgName=="libc-bin") | .PkgIdentifier.PURL'
+trivy image --format json local/grafana-duckdb | jq -r '.Results[].Vulnerabilities[]? | select(.PkgName=="stdlib") | .PkgIdentifier.PURL'
+
 ```
