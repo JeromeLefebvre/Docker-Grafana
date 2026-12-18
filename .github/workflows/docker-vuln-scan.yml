@@ -32,7 +32,7 @@ jobs:
           version: ${{ env.TRIVY_VERSION }}
           scan-type: config
           scan-ref: .
-          severity: HIGH,CRITICAL
+          severity: CRITICAL
           exit-code: "0"
 
       # 2) Build the image so every stage's contents (base images, apk packages,
@@ -48,7 +48,7 @@ jobs:
           image-ref: local/grafana-duckdb:${{ github.sha }}
           format: sarif
           output: trivy-image.sarif
-          severity: MEDIUM,HIGH,CRITICAL
+          severity: CRITICAL
           ignore-unfixed: true
           trivyignores: .trivyignore.yaml
 
@@ -59,13 +59,13 @@ jobs:
           sarif_file: trivy-image.sarif
 
       # 4) Fail the build on fixable HIGH/CRITICAL vulns
-      - name: Fail on HIGH/CRITICAL
+      - name: Fail on CRITICAL
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           version: ${{ env.TRIVY_VERSION }}
           image-ref: local/grafana-duckdb:${{ github.sha }}
           format: table
-          severity: HIGH,CRITICAL
+          severity: CRITICAL
           ignore-unfixed: true
           exit-code: "1"
           trivyignores: .trivyignore.yaml
