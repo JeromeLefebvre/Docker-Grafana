@@ -11,6 +11,18 @@ contains the grafana database, this file is very important as it contains all co
 # ENV File
 the .env is stored in 1password. 1Password must be open to mount the .env before rebuilding the docker image
 
+# Backup
+How to take a backup
+```
+sqlite3 grafana-data/grafana.db ".backup 'backup/grafana-$(date +%F).db'"
+```
+
+
+## Recover from backup
+1. Download from GitHub: https://github.com/JeromeLefebvre/Docker-Grafana
+2. Create a "grafana-data" folder
+3. Migrate the latest database to this folder
+4. ./build and verify if everything is working out fine
 
 ## Disabling plugins
 

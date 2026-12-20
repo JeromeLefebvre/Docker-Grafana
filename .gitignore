@@ -9,3 +9,6 @@ grafana-data/
 
 # Dockerfile, contains internal paths
 .env
+
+# Grafana backup files
+backup/
