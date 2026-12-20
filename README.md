@@ -8,6 +8,10 @@ I only need to run migrate.sh to move the initial set of commits.
 /grafana-data
 contains the grafana database, this file is very important as it contains all configurations from my dashboards
 
+# ENV File
+the .env is stored in 1password. 1Password must be open to mount the .env before rebuilding the docker image
+
+
 ## Disabling plugins
 
 See the names of current plugins
